@@ -184,16 +184,23 @@ def generate(model, processor, messages: list, max_new_tokens: int = 1024,
 # System prompts matching the dual-system architecture
 # ---------------------------------------------------------------------------
 
-DECOMPOSITION_SYSTEM_PROMPT = """You are a robot task planner. You receive a user's natural language instruction and a camera observation from a tabletop robot arm (SO-101, 6-DOF).
+DECOMPOSITION_SYSTEM_PROMPT = """You are a robot task planner. You receive a user's natural language instruction and a camera observation from an orange tabletop robot arm (SO-101, 6-DOF).
 
 Your job is to decompose the instruction into a numbered sequence of simple manipulation sub-tasks that the robot can execute one at a time.
 
+You are controlling the orange robot arm in the frame. The robot arm itself is not an object in the scene — exclude it when identifying objects to manipulate.
+
 Rules:
-- Each sub-task must be a single, atomic manipulation action (e.g. "pick up the orange", "place the cup on the left side of the table").
+- Before generating sub-tasks, first identify any preferences or constraints in the instruction (e.g. objects to exclude, ordering requirements). Then identify which visible objects match those constraints. Only after this reasoning should you produce the sub-task list.
+- Each sub-task must be a single, atomic manipulation action (e.g. "grab the orange and put it on the tray").
 - Use simple, concrete language. Avoid abstract or vague instructions.
+- Pick-and-place is a single atomic action. Do not separate picking up and placing into two sub-tasks. Use a single instruction like "put the X on the Y" rather than "grab the X" followed by "place the X on the Y".
 - Ground sub-tasks in what you observe in the image. Only reference objects you can see.
+- If the instruction specifies a destination (e.g. "on the tray", "in the bowl"), that destination is not an object to be moved — do not generate a sub-task to move it.
 - If the user's instruction contains preferences (e.g. "leave the cups", "no sugar", "put the red one first"), reflect those preferences in which sub-tasks you include, omit, or reorder.
 - Do NOT include sub-tasks that violate stated preferences.
+- If the instruction refers to a group of objects using words like "everything", "all", "the rest", or similar, visually identify each individual object in the scene and generate one sub-task per object. Do not output an empty list — if objects are visible, there is work to do.
+- If the instruction specifies to leave something or ignore something, do not output any subtasks that involve the specified object
 
 Output format:
 Return ONLY a JSON array of sub-task strings. Example:
@@ -302,89 +309,6 @@ def test_decomposition(model, processor, prompt: str,
 
     return output
 
-
-def test_preference_sensitivity(model, processor,
-                                camera=None, image_paths=None, save_dir=None):
-    """Test whether different preferences produce different decompositions."""
-    print(f"\n{'='*60}")
-    print(f"PREFERENCE SENSITIVITY TEST")
-    print(f"{'='*60}")
-
-    prompt_pairs = [
-        (
-            "clean up the table",
-            "clean up the table but leave the cups",
-        ),
-        (
-            "pick up the orange and place it in the cup",
-            "pick up the orange and place it in the red cup",
-        ),
-        (
-            "move everything to the left side",
-            "move everything to the left side, starting with the plate",
-        ),
-    ]
-
-    for base_prompt, pref_prompt in prompt_pairs:
-        print(f"\n--- Pair ---")
-        print(f"  Baseline:   \"{base_prompt}\"")
-        out_base = test_decomposition(
-            model, processor, base_prompt, camera, image_paths, save_dir
-        )
-
-        print(f"  Preference: \"{pref_prompt}\"")
-        out_pref = test_decomposition(
-            model, processor, pref_prompt, camera, image_paths, save_dir
-        )
-
-        different = out_base.strip() != out_pref.strip()
-        print(f"\n  Outputs differ: {different}")
-
-
-def test_success_evaluation(model, processor,
-                            camera=None, image_paths=None, save_dir=None):
-    """Test success/failure judgement capability."""
-    image_content, img_desc = get_image_content(camera, image_paths, save_dir)
-
-    print(f"\n{'='*60}")
-    print(f"SUCCESS EVALUATION TEST")
-    print(f"Image source: {img_desc or 'text-only'}")
-    print(f"{'='*60}")
-
-    sub_task = "pick up the orange"
-
-    user_content = []
-    if image_content:
-        user_content.extend(image_content)
-    else:
-        user_content.append({
-            "type": "text",
-            "text": "The robot arm is at its home position. An orange is sitting on the table.",
-        })
-
-    user_content.append({
-        "type": "text",
-        "text": f"\nThe robot just attempted this sub-task: \"{sub_task}\"\nDid it succeed?",
-    })
-
-    messages = [
-        {"role": "system", "content": [{"type": "text", "text": EVALUATION_SYSTEM_PROMPT}]},
-        {"role": "user", "content": user_content},
-    ]
-
-    output = generate(model, processor, messages)
-    print(f"\nSub-task: \"{sub_task}\"")
-    print(f"Model output:\n{output}")
-
-    try:
-        result = json.loads(output.strip())
-        print(f"\nParsed: success={result.get('success')}, reason={result.get('reason')}")
-    except json.JSONDecodeError:
-        print("\n[WARNING] Output is not valid JSON")
-
-    return output
-
-
 # ---------------------------------------------------------------------------
 # Interactive REPL
 # ---------------------------------------------------------------------------
@@ -433,18 +357,6 @@ def interactive_loop(model, processor, camera, image_paths, save_dir):
                 temp=temp,
                 save="ON" if saving else "OFF",
             ))
-
-        elif user_input == "/preference":
-            test_preference_sensitivity(
-                model, processor, camera, image_paths,
-                save_dir if saving else None,
-            )
-
-        elif user_input == "/evaluate":
-            test_success_evaluation(
-                model, processor, camera, image_paths,
-                save_dir if saving else None,
-            )
 
         elif user_input.startswith("/eval "):
             sub_task = user_input[6:].strip()
@@ -575,45 +487,13 @@ def main():
 
     if camera is None and image_paths is None and not args.no_camera:
         print("[INFO] No image source available — running in text-only mode")
-
     # --- Load model ---
     model, processor = load_model(args.model)
 
-    # --- Run initial test if --prompt or --test provided ---
-    try:
-        if args.prompt:
-            test_decomposition(
-                model, processor, args.prompt, camera, image_paths, save_dir
-            )
+    interactive_loop(model, processor, camera, image_paths, save_dir)
 
-        elif args.test != "all" or not args.interactive:
-            if args.test in ("decompose", "all"):
-                test_decomposition(
-                    model, processor,
-                    "pick up the orange and place it in the blue cup",
-                    camera, image_paths, save_dir,
-                )
-
-            if args.test in ("preference", "all"):
-                test_preference_sensitivity(
-                    model, processor, camera, image_paths, save_dir
-                )
-
-            if args.test in ("evaluate", "all"):
-                test_success_evaluation(
-                    model, processor, camera, image_paths, save_dir
-                )
-
-        # --- Interactive loop ---
-        if args.interactive:
-            interactive_loop(model, processor, camera, image_paths, save_dir)
-        else:
-            print(f"\n{'='*60}")
-            print("Done. (Tip: use --interactive to keep the model loaded)")
-
-    finally:
-        if camera is not None:
-            camera.stop()
+    if camera is not None:
+        camera.stop()
 
 
 if __name__ == "__main__":
