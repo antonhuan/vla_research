@@ -27,6 +27,7 @@ data/**/actions/
 # Bulky generated files anywhere under data/
 data/**/*.png
 data/**/*.npy
+data/**/*.npz
 data/**/*.log
 data/**/*.mp4
 data/**/*.gz
