@@ -1,0 +1,27 @@
+{
+  "checkpoint": "ant0nh/pi05_500_30k",
+  "worklist": "vla_failure_analysis2/labeling_worklist.csv",
+  "test_dir": "/mnt/vla_failure_test",
+  "chunk_indices": [
+    0
+  ],
+  "n_seeds": 16,
+  "num_steps": 10,
+  "dtype": "bfloat16",
+  "n_extracted": 227,
+  "n_skipped": 0,
+  "skipped": [],
+  "elapsed_s": 1567.81,
+  "npz_keys": [
+    "actions_real",
+    "chunk_idx",
+    "ee_trajectories",
+    "episode_id",
+    "expert_t0_mean",
+    "expert_t1_mean",
+    "vlm_full_mean",
+    "vlm_img_mean",
+    "vlm_lang_last",
+    "vlm_lang_mean"
+  ]
+}

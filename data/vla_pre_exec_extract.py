@@ -35,7 +35,7 @@ Outputs (written to ``--out-dir``, default ``pre_exec_diagnostic/``):
                                  ``(N, K, T, 6)``, and EE trajectories ``(N, K, T, 3)``
   * ``extract_meta.json``      — run config, skipped episodes, and schema summary
 
-Run inside the ``lerobot-so101`` container on ``optatum`` from ``lerobot_so101/data/``::
+Run inside the ``lerobot-so101`` container on ``optatum`` from ``data/``::
 
     python vla_pre_exec_extract.py \\
         --checkpoint ant0nh/pi05_500_30k \\
@@ -83,7 +83,7 @@ from vla_embedding_utils import (
     prepare_inputs,
     prepare_inputs_stateful_multi,
 )
-from vla_plots import _ee_cloud, build_action_unnormalizer, build_kinematics
+from vla_plots import JOINT_NAMES, _ee_cloud, build_action_unnormalizer, build_kinematics
 
 logging.basicConfig(
     level=logging.INFO,
@@ -447,24 +447,90 @@ def load_worklist(path: Path) -> list[dict]:
     return rows
 
 
+def _has_episode_records(cand: Path) -> bool:
+    return (cand / "metadata.jsonl").is_file() or (cand / "actions.csv").is_file()
+
+
 def resolve_episode_dir(test_dir: Path, row: dict) -> Path | None:
     """Resolve ``episode_id`` (``<object_type>__<NNN_object>``) to a directory
-    containing ``metadata.jsonl``."""
+    containing ``metadata.jsonl`` or ``actions.csv``."""
     eid = row["episode_id"]
     if "__" in eid:
         obj, ep_name = eid.split("__", 1)
         cand = test_dir / obj / ep_name
-        if (cand / "metadata.jsonl").is_file():
+        if _has_episode_records(cand):
             return cand
     obj = row.get("object_type", "")
     if obj:
         cand = test_dir / obj / eid
-        if (cand / "metadata.jsonl").is_file():
+        if _has_episode_records(cand):
             return cand
     # Fallback: search one level down
-    for hit in test_dir.glob(f"*/{eid.split('__', 1)[-1]}/metadata.jsonl"):
-        return hit.parent
+    tail = eid.split("__", 1)[-1]
+    for fname in ("metadata.jsonl", "actions.csv"):
+        for hit in test_dir.glob(f"*/{tail}/{fname}"):
+            return hit.parent
     return None
+
+
+def iter_episode_records(ep_dir: Path):
+    """Yield per-chunk observation records from ``metadata.jsonl`` if present,
+    else reconstruct them from ``actions.csv`` (one record per unique ``chunk_id``)."""
+    if (ep_dir / "metadata.jsonl").is_file():
+        yield from iter_metadata_records(ep_dir)
+        return
+
+    csv_path = ep_dir / "actions.csv"
+    if not csv_path.is_file():
+        return
+
+    seen_chunks: set[str] = set()
+    with csv_path.open("r", newline="", errors="replace") as f:
+        for row in csv.DictReader(f):
+            cid = (row.get("chunk_id") or "").strip()
+            if cid in seen_chunks:
+                continue
+            seen_chunks.add(cid)
+            images = {}
+            for cam, col in (("front", "front_img"), ("wrist", "wrist_img")):
+                fname = (row.get(col) or "").strip()
+                if fname:
+                    images[cam] = fname
+            state = [float(row[f"in_{j}.pos"]) for j in JOINT_NAMES]
+            ts_raw = (row.get("input_timestep") or "").strip()
+            yield {
+                "task": (row.get("task") or "").strip(),
+                "timestep": int(ts_raw) if ts_raw.isdigit() else len(seen_chunks) - 1,
+                "chunk_id": int(cid) if cid.isdigit() else len(seen_chunks),
+                "state": state,
+                "images": images,
+            }
+
+
+def _load_policy_fast(checkpoint_path: str, device: str, dtype: str):
+    """Load PI0.5 without the ~180s throwaway random init (mirrors fast_policy_server.py)."""
+    try:
+        from transformers.initialization import no_init_weights
+    except ImportError:
+        return load_policy(checkpoint_path, device, dtype)
+
+    with no_init_weights():
+        policy = load_policy(checkpoint_path, device, dtype)
+
+    empty = []
+    for name, param in policy.named_parameters():
+        if param.numel() == 0:
+            continue
+        as_float = param.detach().float()
+        if not torch.isfinite(as_float).all() or as_float.abs().max().item() == 0.0:
+            empty.append(name)
+            if len(empty) >= 5:
+                break
+    if empty:
+        raise RuntimeError(
+            f"pi05 checkpoint did not load cleanly ({len(empty)}+ zero/non-finite params, e.g. {empty[:5]})"
+        )
+    return policy
 
 
 def extract_one_record(
@@ -603,7 +669,7 @@ def main() -> None:
 
     log.info("Loading policy %s (dtype=%s, device=%s) ...",
              args.checkpoint, args.dtype, args.device)
-    policy = load_policy(args.checkpoint, args.device, args.dtype)
+    policy = _load_policy_fast(args.checkpoint, args.device, args.dtype)
     preprocessor = None if args.no_state else build_preprocessor(args.checkpoint, policy.config)
     unnorm = build_action_unnormalizer(args.checkpoint, policy.config)
     kin = build_kinematics(args.urdf) if unnorm is not None else None
@@ -620,12 +686,12 @@ def main() -> None:
         eid = row["episode_id"]
         ep_dir = resolve_episode_dir(test_dir, row)
         if ep_dir is None:
-            log.warning("[%d/%d] %s: episode dir / metadata.jsonl not found under %s",
+            log.warning("[%d/%d] %s: episode dir (metadata.jsonl / actions.csv) not found under %s",
                         ep_i, len(rows), eid, test_dir)
             skipped.append({"episode_id": eid, "reason": "missing_dir"})
             continue
 
-        records = list(iter_metadata_records(ep_dir))
+        records = list(iter_episode_records(ep_dir))
         if not records:
             skipped.append({"episode_id": eid, "reason": "empty_metadata"})
             continue
