@@ -49,7 +49,7 @@ Outputs (written to ``--out-dir``, default ``vla_failure_analysis2/``):
   * review_episodes.txt        episode ids flagged for manual review (velocity
                                OR sign flips), tab-separated with the reason
 
-Run from ``lerobot_so101/data/``::
+Run from ``data/``::
 
     python parse_vla_failure_oscillation.py                 # analyse
     python parse_vla_failure_oscillation.py --source measured

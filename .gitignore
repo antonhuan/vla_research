@@ -1,6 +1,5 @@
 .env
 .claude 
-openpi-leisaac/
 data/outputs/
 data/.cache/
 .DS_Store

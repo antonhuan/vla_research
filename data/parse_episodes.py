@@ -24,7 +24,7 @@ Each ``runs/<run>/<NN>/`` is one high-level episode: a single high-level prompt 
 VLM orchestrator decomposes -- possibly re-decomposing over several rounds -- into
 sub-tasks, each of which is one SmolVLA episode in ``actions.log``.
 
-Run it from ``lerobot_so101/data/``:
+Run it from ``data/``:
 
     python parse_episodes.py
 

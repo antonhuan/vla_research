@@ -30,7 +30,7 @@ per-joint std is recomputed from each episode's ``actions.csv`` under
 ``--test-dir`` (the worklist does not store it). Joints and CSV loading are
 shared with ``parse_vla_failure_oscillation.py`` so the definitions stay in sync.
 
-Usage (run from ``lerobot_so101/data/``)::
+Usage (run from ``data/``)::
 
     python plot_velocity_std_separation.py
     python plot_velocity_std_separation.py --threshold 10.45

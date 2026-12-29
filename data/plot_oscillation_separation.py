@@ -16,7 +16,7 @@ On the full 142-episode set the shaded box contains exactly the 7 oscillation
 episodes and none of the 135 non-oscillation episodes (see the calibration note
 in parse_vla_failure_oscillation.py).
 
-Usage (run from ``lerobot_so101/data/``)::
+Usage (run from ``data/``)::
 
     python plot_oscillation_separation.py
     python plot_oscillation_separation.py --worklist vla_failure_analysis/labeling_worklist.csv

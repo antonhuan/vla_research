@@ -2,8 +2,6 @@
 
 A dual-system robot control stack for the SO-101 arm. A vision-language model (Qwen3-VL-8B) turns a high-level instruction such as "put everything on the tray except the banana" into sub-tasks, and a fine-tuned vision-language-action policy (Pi0.5) executes them through [lerobot](https://github.com/huggingface/lerobot) async inference. The VLM also supervises execution: it checks that the arm is grasping the right object, judges each sub-task, and evaluates the finished task.
 
-Policies can also be run in simulation with [LeIsaac](https://github.com/LightwheelAI/leisaac) (Isaac Sim).
-
 ## How it works
 
 ```text
@@ -29,7 +27,7 @@ VLM: is the whole instruction satisfied?  ->  if not, plan another round for wha
 
 48 preference trials on the real robot, with the same prompts and object layouts in each condition. The **baseline** sends the raw instruction straight to the VLA; in the **human oracle** a person replaces the VLM and types the sub-tasks.
 
-![Task success on preference prompts](lerobot_so101/data/preference_eval_system_trials/fig_pref_category.png)
+![Task success on preference prompts](data/preference_eval_system_trials/fig_pref_category.png)
 
 | Category | Baseline (VLA only) | Full system | Human oracle |
 | --- | --- | --- | --- |
@@ -43,15 +41,9 @@ Error bars are 95% Wilson intervals. Regenerate the figure with `python plot_pre
 
 ## Repository layout
 
-| Path | Description |
-| --- | --- |
-| `lerobot_so101/` | Real-robot container; `data/` holds all the scripts and is mounted at `/workspace` |
-| `leisaac/`, `base_leisaac/` | Dockerized LeIsaac simulation environments |
-| `policy_server/` | Dockerized lerobot policy server (SmolVLA, used with LeIsaac) |
-| `eval/`, `eval_logs/` | LIBERO benchmark scripts (SmolVLA, X-VLA) and their results |
-| `assets/` | Robot and scene assets for simulation |
+`Dockerfile` and `docker-compose.yml` define the real-robot container; `data/` holds all scripts, result summaries, and curated figures, and is bind-mounted at `/workspace` inside the container.
 
-Main scripts in `lerobot_so101/data/`:
+Main scripts in `data/`:
 
 | Script | Purpose |
 | --- | --- |
@@ -70,12 +62,11 @@ Raw recordings (`runs/`, episode frames, logs) are git-ignored; only code, resul
 
 You need an SO-101 follower arm (and a leader arm for teleoperation), an overhead Intel RealSense camera (`front`), a USB wrist camera (`wrist`), and an NVIDIA GPU with the NVIDIA Container Toolkit.
 
-1. In `lerobot_so101/docker-compose.yml`, change the `/data/lerobot_outputs` and `/data/hf_cache` mounts to folders on your machine. If your user ID is not 1002, also set the `USER_UID` and `USER_GID` build arguments.
+1. In `docker-compose.yml`, change the `/data/lerobot_outputs` and `/data/hf_cache` mounts to folders on your machine. If your user ID is not 1002, also set the `USER_UID` and `USER_GID` build arguments.
 2. Set up [X11 access](#troubleshooting) if you want the Rerun viewer.
 3. Build and start the container, then open a shell in it:
 
 ```bash
-cd lerobot_so101
 export HF_TOKEN=...   # for private or gated Hugging Face models
 docker compose up -d --build
 docker exec -it lerobot-so101 bash
@@ -278,54 +269,6 @@ python vlm_final_eval_test.py --initial --orchestrator --sample 200
 | `vla_embedding_comp.py` | Compare the embeddings of two instructions on a live frame |
 | `vla_denoise_consistency.py` | Action consistency across noise seeds, as a sign of whether a prompt is recognised |
 | `parse_vla_failure_oscillation.py` | Find oscillating episodes in recorded actions |
-
----
-
-## Simulation (LeIsaac)
-
-Start the simulation container (`leisaac/`) and the SmolVLA policy server (`policy_server/`) with `docker compose up -d --build` in each folder. The commands below run from the LeIsaac checkout inside the simulation container.
-
-### SmolVLA via lerobot policy server
-
-```bash
-python scripts/evaluation/policy_inference.py \
-    --task=LeIsaac-SO101-PickOrange-v0 \
-    --policy_type=lerobot-smolvla \
-    --policy_host=localhost \
-    --policy_port=8080 \
-    --policy_timeout_ms=5000 \
-    --policy_language_instruction='Pick up an orange' \
-    --policy_checkpoint_path=edge-inference/smolvla-so101-pick-orange \
-    --policy_action_horizon=50 \
-    --device=cuda \
-    --enable_cameras
-```
-
-Use `--policy_checkpoint_path=lerobot/smolvla_base` to evaluate the base (non-finetuned) SmolVLA model.
-
-### Openpi
-
-Serve a Pi0.5 checkpoint with openpi:
-
-```bash
-uv run scripts/serve_policy.py policy:checkpoint \
-  --policy.config=pi05_so101_pick_orange \
-  --policy.dir=/app/checkpoints/pi05_pnp_orange/20000
-```
-
-Run inference against it from LeIsaac:
-
-```bash
-python scripts/evaluation/policy_inference.py \
-    --task=LeIsaac-SO101-PickOrange-v0 \
-    --policy_type=openpi \
-    --policy_host=10.0.0.1 \
-    --policy_port=8000 \
-    --policy_timeout_ms=5000 \
-    --policy_language_instruction='Pick the orange to the plate' \
-    --device=cuda \
-    --enable_cameras
-```
 
 ---
 

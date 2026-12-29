@@ -29,7 +29,7 @@ Oscillation columns added to manifest.csv:
   * sl_mean_v, ef_mean_v    -- mean absolute velocity (deg/s)
   * oscillation_class       -- 'oscillation', 'normal', or 'zero_movement'
 
-Run from ``lerobot_so101/data/``:
+Run from ``data/``:
 
     python parse_pouch_episodes.py              # analyse only
     python parse_pouch_episodes.py --plots      # + plots for oscillating episodes
