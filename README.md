@@ -27,7 +27,7 @@ VLM: is the whole instruction satisfied?  ->  if not, plan another round for wha
 
 48 preference trials on the real robot, with the same prompts and object layouts in each condition. The **baseline** sends the raw instruction straight to the VLA; in the **human oracle** a person replaces the VLM and types the sub-tasks.
 
-![Task success on preference prompts](data/preference_eval_system_trials/fig_pref_category.png)
+![Task success on preference prompts](data/results/preference/preference_eval_system_trials/fig_pref_category.png)
 
 | Category | Baseline (VLA only) | Full system | Human oracle |
 | --- | --- | --- | --- |
@@ -37,22 +37,34 @@ VLM: is the whole instruction satisfied?  ->  if not, plan another round for wha
 | Quantity | 8/14 | 12/14 | 13/14 |
 | **Overall** | **10/48 (21%)** | **36/48 (75%)** | **42/48 (88%)** |
 
-Error bars are 95% Wilson intervals. Regenerate the figure with `python plot_pref_category.py`.
+Error bars are 95% Wilson intervals. Regenerate the figure with `python analysis/plot_pref_category.py`.
 
 ## Repository layout
 
-`Dockerfile` and `docker-compose.yml` define the real-robot container; `data/` holds all scripts, result summaries, and curated figures, and is bind-mounted at `/workspace` inside the container.
+`Dockerfile` and `docker-compose.yml` define the real-robot container; `data/` is bind-mounted at `/workspace` (with `PYTHONPATH=/workspace`) and organized as:
 
-Main scripts in `data/`:
+| Directory | Contents |
+| --- | --- |
+| `data/runtime/` | Core real-robot system, policy server, VLM stack, and web GUIs |
+| `data/eval/live/` | Live robot preference evaluation scripts (baseline, system, human oracle) |
+| `data/eval/vlm/` | Offline VLM component benchmarks (decompose, monitor, subtask/final eval) and diagnostics |
+| `data/eval/vla/` | Offline VLA embedding, denoising consistency, and pre-execution failure diagnostic scripts |
+| `data/analysis/` | Episode/oscillation parsers and figure-generation scripts |
+| `data/tools/` | Standalone hardware/dataset utilities and `legacy/` prototypes |
+| `data/assets/` | Robot URDF (`so101_new_calib.urdf`) and curated VLM benchmark manifests |
+| `data/results/` | Tracked experiment outputs grouped under `preference/`, `vlm/`, and `vla/` |
+| `data/figures/` | Curated thesis/poster figures and panel-generation scripts |
+
+Main scripts in `data/runtime/`:
 
 | Script | Purpose |
 | --- | --- |
-| `vlm_robot_orchestrator.py` | The full VLM + VLA system, driven from the terminal |
-| `orchestrator_gui.py` | The full system, driven from a browser |
-| `robot_client_loop.py`, `client_loop_gui.py` | VLA only (terminal and browser): type an instruction, run an episode |
-| `fast_policy_server.py` | lerobot policy server with faster Pi0.5 loading |
-| `vlm.py`, `vlm_core.py` | VLM prompts and decomposition REPL; model loading and generation |
-| `vlm_monitor_live.py` | The grasp monitor, plus a REPL for testing it on the robot |
+| `runtime/vlm_robot_orchestrator.py` | The full VLM + VLA system, driven from the terminal |
+| `runtime/orchestrator_gui.py` | The full system, driven from a browser |
+| `runtime/robot_client_loop.py`, `runtime/client_loop_gui.py` | VLA only (terminal and browser): type an instruction, run an episode |
+| `runtime/fast_policy_server.py` | lerobot policy server with faster Pi0.5 loading |
+| `runtime/vlm.py`, `runtime/vlm_core.py` | VLM prompts and decomposition REPL; model loading and generation |
+| `runtime/vlm_monitor_live.py` | The grasp monitor, plus a REPL for testing it on the robot |
 
 Raw recordings (`runs/`, episode frames, logs) are git-ignored; only code, result summaries and selected figures are tracked.
 
@@ -112,7 +124,7 @@ The IDs select the arms' calibration files and are case-sensitive. The ports can
 Keep this running in its own shell:
 
 ```bash
-python fast_policy_server.py --host=127.0.0.1 --port=8080
+python runtime/fast_policy_server.py --host=127.0.0.1 --port=8080
 ```
 
 This is lerobot's `policy_server` with the same flags. It skips Pi0.5's redundant random weight initialisation, cutting model load from about 185 s to 15 s. The upstream version also works: `python -m lerobot.async_inference.policy_server --host=127.0.0.1 --port=8080`.
@@ -122,13 +134,13 @@ This is lerobot's `policy_server` with the same flags. It skips Pi0.5's redundan
 In the browser, at <http://localhost:7860>:
 
 ```bash
-python orchestrator_gui.py "${ROBOT[@]}" "${POLICY[@]}"
+python runtime/orchestrator_gui.py "${ROBOT[@]}" "${POLICY[@]}"
 ```
 
 Or in the terminal:
 
 ```bash
-python vlm_robot_orchestrator.py "${ROBOT[@]}" "${POLICY[@]}" --save_frames=true
+python runtime/vlm_robot_orchestrator.py "${ROBOT[@]}" "${POLICY[@]}" --save_frames=true
 ```
 
 In the terminal, type an instruction at the prompt, `q` + Enter to abort a running task, or `quit` to exit. Runs are saved under `runs/`. The browser version saves nothing unless you pass `--no_logging=false`.
@@ -153,10 +165,10 @@ Useful options, with their defaults:
 Send instructions directly to the policy, without the VLM:
 
 ```bash
-python robot_client_loop.py "${ROBOT[@]}" "${POLICY[@]}" --episode_duration=50
+python runtime/robot_client_loop.py "${ROBOT[@]}" "${POLICY[@]}" --episode_duration=50
 ```
 
-`client_loop_gui.py` takes the same flags and serves a page at <http://localhost:7861>.
+`runtime/client_loop_gui.py` takes the same flags and serves a page at <http://localhost:7861>.
 
 ### Rollout with real-time chunking
 
@@ -238,12 +250,12 @@ These need the policy server running. You label each trial after it finishes, an
 
 | Condition | Script | Results |
 | --- | --- | --- |
-| Baseline (VLA only) | `vla_preference_eval_live.py` | `preference_eval_trials/` |
-| Full system | `vlm_preference_eval_live.py` | `preference_eval_system_trials/` |
-| Human oracle | `vla_preference_oracle_live.py` | `preference_eval_oracle_trials/` |
+| Baseline (VLA only) | `eval/live/vla_preference_eval_live.py` | `results/preference/preference_eval_trials/` |
+| Full system | `eval/live/vlm_preference_eval_live.py` | `results/preference/preference_eval_system_trials/` |
+| Human oracle | `eval/live/vla_preference_oracle_live.py` | `results/preference/preference_eval_oracle_trials/` |
 
 ```bash
-python vlm_preference_eval_live.py "${ROBOT[@]}" "${POLICY[@]}" --results_dir=<new_folder>
+python eval/live/vlm_preference_eval_live.py "${ROBOT[@]}" "${POLICY[@]}" --results_dir=<new_folder>
 ```
 
 ### Testing VLM components offline
@@ -252,23 +264,24 @@ These replay saved images and episodes, so they need no robot. Most depend on th
 
 | Script | Tests |
 | --- | --- |
-| `vlm_decompose_test.py` | Decomposing instructions into sub-tasks |
-| `vlm_monitor_test.py` | Detecting that the arm is going for the wrong object |
-| `vlm_subtask_eval_test.py` | Judging sub-task success |
-| `vlm_final_eval_test.py` | Judging the whole task from the final scene |
+| `eval/vlm/vlm_decompose_test.py` | Decomposing instructions into sub-tasks |
+| `eval/vlm/vlm_monitor_test.py` | Detecting that the arm is going for the wrong object |
+| `eval/vlm/vlm_subtask_eval_test.py` | Judging sub-task success |
+| `eval/vlm/vlm_final_eval_test.py` | Judging the whole task from the final scene |
 
 ```bash
-python vlm_final_eval_test.py --initial --orchestrator --sample 200
+python eval/vlm/vlm_final_eval_test.py --initial --orchestrator --sample 200
 ```
 
 ### Analysing the VLA
 
 | Script | Purpose |
 | --- | --- |
-| `vla_preference_baseline.py` | Where preference instructions land in Pi0.5's embedding space |
-| `vla_embedding_comp.py` | Compare the embeddings of two instructions on a live frame |
-| `vla_denoise_consistency.py` | Action consistency across noise seeds, as a sign of whether a prompt is recognised |
-| `parse_vla_failure_oscillation.py` | Find oscillating episodes in recorded actions |
+| `eval/vla/vla_preference_baseline.py` | Where preference instructions land in Pi0.5's embedding space |
+| `eval/vla/vla_embedding_comp.py` | Compare the embeddings of two instructions on a live frame |
+| `eval/vla/vla_denoise_consistency.py` | Action consistency across noise seeds, as a sign of whether a prompt is recognised |
+| `eval/vla/vla_pre_exec_extract.py`, `eval/vla/vla_pre_exec_eval.py` | Pre-execution failure diagnostics in Pi0.5 latent space |
+| `analysis/parse_vla_failure_oscillation.py` | Find oscillating episodes in recorded actions |
 
 ---
 

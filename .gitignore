@@ -9,10 +9,10 @@ __pycache__/
 .vscode/
 data/logs/
 data/frames/
-data/denoise_plots/*
+data/results/vla/denoise_plots/*
 data/denoise_image/
-!data/denoise_plots/2026-08-26_05-22-36/
-!data/denoise_plots/2026-08-27_07-08-15/
+!data/results/vla/denoise_plots/2026-08-26_05-22-36/
+!data/results/vla/denoise_plots/2026-08-27_07-08-15/
 
 # --- data: track code, result summaries (json/csv/md) and figures/ only ---
 # Raw robot recordings / per-episode dumps

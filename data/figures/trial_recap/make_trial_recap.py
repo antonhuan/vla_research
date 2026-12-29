@@ -20,7 +20,7 @@ FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("trial", type=int)
-ap.add_argument("--trials", default="preference_eval_trials")
+ap.add_argument("--trials", default="results/preference/preference_eval_trials")
 ap.add_argument("--cols", type=int, default=8)
 ap.add_argument("--tile_w", type=int, default=480)    # front frames are 640x480
 ap.add_argument("--no_wrist", action="store_true")

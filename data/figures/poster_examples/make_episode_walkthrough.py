@@ -8,7 +8,7 @@ FB=ImageFont.truetype(B+'DejaVuSans-Bold.ttf',52)  # prompt (17 pt at 6.3 in wid
 FH=ImageFont.truetype(B+'DejaVuSans-Bold.ttf',38)  # step headings
 FS=ImageFont.truetype(B+'DejaVuSans.ttf',40)       # model output (13 pt)
 FD=ImageFont.truetype(B+'DejaVuSans-Bold.ttf',46)  # decision (CONTINUE / SUCCESS / COMPLETE)
-RUN='preference_eval_system_trials/runs/run_2026-10-10_06-58-38/24'; EP='preference_eval_system_trials/episodes'
+RUN='results/preference/preference_eval_system_trials/runs/run_2026-10-10_06-58-38/24'; EP='results/preference/preference_eval_system_trials/episodes'
 W,H=440,330; PAD=10; BW=5; TP=12   # frame size, gutter, border width, text-box padding
 HEAD=56; LINE=50; RGAP=30          # step heading, output line height, gap between rows
 # (border, box fill, text) matching the system diagram: VLM = draw.io yellow, VLA = draw.io blue; text shades darkened for contrast

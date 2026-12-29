@@ -120,6 +120,7 @@ WORKDIR /workspace
 
 # ── Runtime environment ──────────────────────────────────────
 ENV HF_HOME=/workspace/.cache/huggingface
+ENV PYTHONPATH=/workspace
 
 # ── Expose calibration & dataset volumes ─────────────────────
 VOLUME ["/workspace", "/workspace/.cache"]

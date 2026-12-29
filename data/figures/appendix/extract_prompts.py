@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 data, out = Path(sys.argv[1]), Path(sys.argv[2])
-SRC = {m: (data / f"{m}.py").read_text() for m in
+SRC = {m: (data / "runtime" / f"{m}.py").read_text() for m in
        ("vlm", "vlm_robot_orchestrator", "vlm_monitor_tune")}
 TREES = {m: ast.parse(s) for m, s in SRC.items()}
 

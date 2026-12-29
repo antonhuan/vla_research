@@ -10,15 +10,15 @@ from pathlib import Path
 D, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 CAT_ORDER = ["prior", "base", "omission", "sequencing", "conditional", "quantity"]
 OBJ_ORDER = ["banana", "toy", "pouch"]
-DECOMP_FULL = D / "vlm_decompose_test/2026-09-27_03-43-57/results.json"
-DECOMP = D / "vlm_decompose_test/2026-09-27_03-43-57_sample200/results.json"
-FINAL = D / "vlm_final_eval_test/2026-09-29_03-03-15/results.json"
-SUBTASK = D / "vlm_subtask_eval_test/2026-09-29_05-05-23/results.json"
-EMBED = D / "preference_baseline/2026-10-02_00-58-18/results.json"
-LIVE = {"raw VLA": "preference_eval_trials", "system": "preference_eval_system_trials",
-        "oracle": "preference_eval_oracle_trials"}
-MONITOR = D / "vlm_monitor_test/baseline150.json"
-LIVE_MON = D / "live_monitor_trials"
+DECOMP_FULL = D / "results/vlm/vlm_decompose_test/2026-09-27_03-43-57/results.json"
+DECOMP = D / "results/vlm/vlm_decompose_test/2026-09-27_03-43-57_sample200/results.json"
+FINAL = D / "results/vlm/vlm_final_eval_test/2026-09-29_03-03-15/results.json"
+SUBTASK = D / "results/vlm/vlm_subtask_eval_test/2026-09-29_05-05-23/results.json"
+EMBED = D / "results/preference/preference_baseline/2026-10-02_00-58-18/results.json"
+LIVE = {"raw VLA": "results/preference/preference_eval_trials", "system": "results/preference/preference_eval_system_trials",
+        "oracle": "results/preference/preference_eval_oracle_trials"}
+MONITOR = D / "results/vlm/vlm_monitor_test/baseline150.json"
+LIVE_MON = D / "results/vlm/live_monitor_trials"
 
 
 def esc(s):

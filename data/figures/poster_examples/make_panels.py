@@ -19,7 +19,7 @@ CASES=[
    26,[(0,0,'start'),(1,12,'plan: pouch, banana'),('final',None,'pouch, banana on tray')]),
 ]
 def final(s):
-    d=json.load(open(f'preference_eval_system_trials/trial_{s:03d}.json'))['system']['task_dir']
+    d=json.load(open(f'results/preference/preference_eval_system_trials/trial_{s:03d}.json'))['system']['task_dir']
     return sorted(glob.glob(f'{d}/final_eval_*.png'))[-1]
 # colours match plot_pref_category.py SERIES (baseline grey, full system blue)
 W,H=440,330; PAD=10; BW=5   # frame size (downscaled from 640x480), gutter, border width
@@ -32,9 +32,9 @@ def wrap(D,text,font,width):
         else: lines.append(w)
     return lines
 for name,prompt,b,bf,s,sf in CASES:
-    bdir=ep(f'preference_eval_trials/trial_{b:03d}.json')
+    bdir=ep(f'results/preference/preference_eval_trials/trial_{b:03d}.json')
     rows=[('Baseline (VLA only)',[(frame(bdir,n),c) for n,c in bf],('#a3a3a3','#6b6b6b')),
-          ('Proposed system',[((final(s) if e=='final' else frame(ep(f'preference_eval_system_trials/trial_{s:03d}.json',e),n)),c) for e,n,c in sf],('#2a78d6','#2a78d6'))]
+          ('Proposed system',[((final(s) if e=='final' else frame(ep(f'results/preference/preference_eval_system_trials/trial_{s:03d}.json',e),n)),c) for e,n,c in sf],('#2a78d6','#2a78d6'))]
     probe=ImageDraw.Draw(Image.new('RGB',(1,1)))
     CAPS=[max(len(wrap(probe,c,FS,W)) for _,c in fr)*LINE+6 for _,fr,_ in rows]  # caption block height per row
     ROWS=[HEAD+cap+H for cap in CAPS]; YS=[TOP,TOP+ROWS[0]+GAP]

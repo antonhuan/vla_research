@@ -18,6 +18,7 @@ services:
       - 'c 81:* rmw'
     environment:
       - HF_HOME=/workspace/.cache/huggingface
+      - PYTHONPATH=/workspace
       - HF_TOKEN=${HF_TOKEN:-}
       - DISPLAY=${DISPLAY}
       - XAUTHORITY=/tmp/.docker.xauth

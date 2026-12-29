@@ -5,7 +5,7 @@ OUT='figures/poster_examples'; os.makedirs(OUT,exist_ok=True)
 FB=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',52)  # prompt (17 pt at 6.3 in wide, ~3 px/pt)
 FS=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',44)  # captions (15 pt)
 FR=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',44)  # row headings (15 pt)
-EP='preference_eval_system_trials/episodes'; RUN='preference_eval_system_trials/runs/run_2026-10-10_06-58-38'; RUN2='preference_eval_system_trials/runs/run_2026-10-10_11-31-58'
+EP='results/preference/preference_eval_system_trials/episodes'; RUN='results/preference/preference_eval_system_trials/runs/run_2026-10-10_06-58-38'; RUN2='results/preference/preference_eval_system_trials/runs/run_2026-10-10_11-31-58'
 def frame(d,n,cam='front'): return glob.glob(f'{EP}/{d}/{n:05d}_{cam}_*.png')[0]
 # name, trial, heading, prompt, [(image, caption, is_failure)]
 CASES=[

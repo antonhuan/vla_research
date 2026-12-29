@@ -48,7 +48,7 @@ def frame(d, n):
 
 for name in sys.argv[1:] or CASES:
     trial, frames, label = CASES[name]
-    t = json.load(open(f"preference_eval_trials/trial_{trial:03d}.json"))
+    t = json.load(open(f"results/preference/preference_eval_trials/trial_{trial:03d}.json"))
     d = t["episode"]["dir"]
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     cap_h = max(len(wrap(probe, c, FS, W)) for _, c in frames) * LINE + 6
